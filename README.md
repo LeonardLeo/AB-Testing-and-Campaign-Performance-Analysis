@@ -1,6 +1,6 @@
 # A/B Testing: Advertising Campaign Performance
 
-A campaign can attract more people to a website without generating more purchases. That is what makes these two advertising campaigns interesting to compare. The test campaign generated more website clicks in August 2019, but the control campaign recorded more purchases while spending less. I used Python to work through the daily campaign data and understand where those differences occurred.
+The test campaign received 175,107 website clicks, compared with 154,303 for the control campaign. Yet it recorded fewer purchases and spent more on advertising. I used the daily campaign records for August 2019 to compare the cost of generating clicks and purchases, and to see whether the differences were consistent from one day to the next.
 
 ![Website clicks, purchases and cost per purchase for both campaigns](docs/campaign-performance.svg)
 
