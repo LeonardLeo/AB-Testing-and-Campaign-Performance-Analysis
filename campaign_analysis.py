@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import hashlib
 import math
 import statistics
 from datetime import datetime
@@ -16,11 +17,18 @@ METRICS = ("spend", "impressions", "reach", "clicks", "searches",
 
 def load(path):
     data = {}
+    names = set()
     with Path(path).open(encoding="utf-8-sig", newline="") as stream:
         reader = csv.DictReader(stream, delimiter=";")
         if tuple(reader.fieldnames or ()) != FIELDS:
             raise ValueError("Unexpected campaign columns")
         for row in reader:
+            if None in row or any(v is None for v in row.values()):
+                raise ValueError("Malformed campaign row")
+            name = row["Campaign Name"].strip()
+            if not name:
+                raise ValueError("Missing campaign name")
+            names.add(name)
             day = datetime.strptime(row["Date"], "%d.%m.%Y").date().isoformat()
             if day in data:
                 raise ValueError("Duplicate campaign date")
@@ -34,6 +42,8 @@ def load(path):
                     raise ValueError(f"Non-integer count on {day}")
                 values[name] = value
             data[day] = values
+    if len(names) != 1:
+        raise ValueError("Expected exactly one campaign in each file")
     return data
 
 
@@ -82,6 +92,10 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("results/summary.json"))
     args = parser.parse_args()
     result = compare(load(args.control), load(args.test))
+    result["source_sha256"] = {
+        "control": hashlib.sha256(args.control.read_bytes()).hexdigest(),
+        "test": hashlib.sha256(args.test.read_bytes()).hexdigest(),
+    }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
