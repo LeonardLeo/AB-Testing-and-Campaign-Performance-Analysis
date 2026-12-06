@@ -83,3 +83,11 @@ def test_original_totals_and_efficiency():
     assert result["test"]["totals"]["purchases"] == 14869
     assert result["control"]["cost_per_purchase"] == pytest.approx(66818 / 15161)
     assert result["test"]["cost_per_purchase"] == pytest.approx(74595 / 14869)
+
+
+def test_published_chart_matches_original_data():
+    from visualise import render
+
+    root = Path("AB Testing")
+    result = compare(load(root / "control_group.csv"), load(root / "test_group.csv"))
+    assert render(result) == Path("docs/campaign-performance.svg").read_text(encoding="utf-8")
