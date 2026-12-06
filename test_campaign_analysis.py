@@ -65,3 +65,21 @@ def test_invalid_counts(tmp_path, value):
                     f"Control;1.08.2019;20;{value};80;10;8;6;4;2\n")
     with pytest.raises(ValueError, match="Invalid|Non-integer"):
         load(path)
+
+
+def test_leave_one_day_out():
+    control = {"a": record(10), "b": record(10), "c": record(10)}
+    test = {"a": record(15), "b": record(8), "c": record(20)}
+    result = compare(control, test)
+    assert result["leave_one_day_out"]["purchase_gap_range"] == [3, 15]
+    assert result["leave_one_day_out"]["cost_per_purchase_gap_range"] == [0, 0]
+    assert result["daily_purchases"][0] == {"date": "a", "control": 10, "test": 15}
+
+
+def test_original_totals_and_efficiency():
+    root = Path("AB Testing")
+    result = compare(load(root / "control_group.csv"), load(root / "test_group.csv"))
+    assert result["control"]["totals"]["purchases"] == 15161
+    assert result["test"]["totals"]["purchases"] == 14869
+    assert result["control"]["cost_per_purchase"] == pytest.approx(66818 / 15161)
+    assert result["test"]["cost_per_purchase"] == pytest.approx(74595 / 14869)

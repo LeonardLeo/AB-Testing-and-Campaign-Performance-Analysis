@@ -70,7 +70,26 @@ def compare(control, test):
         raise ValueError("No complete paired campaign dates")
     left, right = campaign_summary(control, dates), campaign_summary(test, dates)
     differences = [test[d]["purchases"] - control[d]["purchases"] for d in dates]
+    sensitivity = {}
+    if len(dates) > 1:
+        # Drop each date once to assess sensitivity to an influential day.
+        purchase_gaps, cost_gaps = [], []
+        for omitted in dates:
+            subset = [d for d in dates if d != omitted]
+            a, b = campaign_summary(control, subset), campaign_summary(test, subset)
+            purchase_gaps.append(b["totals"]["purchases"] - a["totals"]["purchases"])
+            if a["cost_per_purchase"] is not None and b["cost_per_purchase"] is not None:
+                cost_gaps.append(b["cost_per_purchase"] - a["cost_per_purchase"])
+        sensitivity = {
+            "purchase_gap_range": [min(purchase_gaps), max(purchase_gaps)],
+            "cost_per_purchase_gap_range": [min(cost_gaps), max(cost_gaps)] if cost_gaps else None,
+        }
     return {
+        "leave_one_day_out": sensitivity,
+        "daily_purchases": [
+            {"date": d, "control": control[d]["purchases"], "test": test[d]["purchases"]}
+            for d in dates
+        ],
         "control_dates": len(control), "test_dates": len(test),
         "matched_complete_dates": dates,
         "excluded_incomplete_dates": sorted(set(shared) - set(dates)),
