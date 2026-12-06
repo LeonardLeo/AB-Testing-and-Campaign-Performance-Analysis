@@ -17,16 +17,18 @@ def render(result):
              '<rect width="900" height="350" rx="14" fill="#f5f7fa"/>',
              '<g font-family="Arial,sans-serif" fill="#17283c">',
              '<text x="28" y="40" font-size="24" font-weight="700">Advertising campaign performance</text>',
-             f'<text x="28" y="65" font-size="15" fill="#516173">{len(result["matched_complete_dates"])} matched days | August 2019 | each panel has its own scale</text>']
+             f'<text x="28" y="65" font-size="15" fill="#516173">{len(result["matched_complete_dates"])} matched days | each panel has its own scale</text>']
     for i, (label, left, right, fmt, prefix) in enumerate(panels):
         x = 28 + 286 * i
         parts.append(f'<rect x="{x}" y="89" width="272" height="205" rx="10" fill="#fff" stroke="#d9e0e7"/>')
         parts.append(f'<text x="{x+16}" y="117" font-size="17" font-weight="700">{label}</text>')
+        maximum = max((v for v in (left, right) if v is not None), default=0)
         for j, (name, value, colour) in enumerate([("Control", left, "#245b85"), ("Test", right, "#a75820")]):
             y = 150 + j * 65
-            width = 240 * value / max(left, right) if max(left, right) else 0
+            width = 240 * value / maximum if maximum and value is not None else 0
+            display = prefix + format(value, fmt) if value is not None else "N/A"
             parts.append(f'<text x="{x+16}" y="{y}" font-size="13">{name}</text>')
-            parts.append(f'<text x="{x+256}" y="{y}" font-size="15" text-anchor="end" font-weight="700">{prefix}{format(value, fmt)}</text>')
+            parts.append(f'<text x="{x+256}" y="{y}" font-size="15" text-anchor="end" font-weight="700">{display}</text>')
             parts.append(f'<rect x="{x+16}" y="{y+10}" width="{width:.2f}" height="14" rx="4" fill="{colour}"/>')
     parts += ['<text x="28" y="326" font-size="13" fill="#516173">Source: control and test campaign CSVs. Lower cost per purchase is preferable.</text>', '</g>', '</svg>']
     return "\n".join(parts) + "\n"
