@@ -76,7 +76,7 @@ python visualise.py results/summary.json --output results/campaign-performance.s
 
 The scripts use Python's standard library. Pytest is only needed for the tests. The analysis produces a JSON file containing the totals, ratios, matched and excluded dates, daily purchase counts, file fingerprints and sensitivity results. The visualisation script produces an SVG chart from that file.
 
-The [original notebook](AB%20Testing/A_B_Testing.ipynb) contains additional exploratory charts. Its missing-value treatment differs from the matched-date approach used in the results above.
+The [exploratory notebook](AB%20Testing/A_B_Testing.ipynb) contains additional exploratory charts. Its missing-value treatment differs from the matched-date approach used in the results above.
 
 ## What the data cannot tell us
 
@@ -87,7 +87,7 @@ The results also exclude a day with incomplete data, so they are not complete mo
 ## Repository structure
 
 ```text
-AB Testing/                 Original notebook and campaign CSVs
+AB Testing/                 Exploratory notebook and campaign CSVs
 campaign_analysis.py        Input validation, metrics and sensitivity analysis
 visualise.py                SVG chart generation
 test_campaign_analysis.py   Automated tests
