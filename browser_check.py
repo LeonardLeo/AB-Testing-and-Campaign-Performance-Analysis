@@ -29,6 +29,8 @@ with sync_playwright() as p:
                 expect(page.locator("#window-summary")).to_contain_text("15,161")
                 page.locator("#day").select_option("2019-08-05")
                 expect(page.locator("#day-detail")).to_contain_text("Incomplete")
+                labels=page.locator("#daily-chart text[text-anchor=middle]").evaluate_all("(els) => els.map(e => e.getBoundingClientRect().toJSON())")
+                assert all(a["right"]<=b["left"]+1 for a,b in zip(labels,labels[1:])), labels
                 expect(page.locator("#day-detail")).to_contain_text("768")
                 page.locator("#metric").select_option("spend")
                 expect(page.locator("#day-detail")).to_contain_text("$1,835.00")
