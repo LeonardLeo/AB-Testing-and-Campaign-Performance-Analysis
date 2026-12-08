@@ -1,98 +1,111 @@
-# A/B Testing: Advertising Campaign Performance
+# Advertising Campaign Performance Analysis
 
-The test campaign received 175,107 website clicks, compared with 154,303 for the control campaign. Yet it recorded fewer purchases and spent more on advertising. I used the daily campaign records for August 2019 to compare the cost of generating clicks and purchases, and to see whether the differences were consistent from one day to the next.
+The test campaign attracted more clicks, but the control campaign recorded more purchases at a lower cost. Using daily advertising records from August 2019, I compared the campaigns to understand where that difference came from and whether the conclusion would change if a single day were removed or an incomplete record were accounted for.
 
-![Website clicks, purchases and cost per purchase for both campaigns](docs/campaign-performance.svg)
+![Campaign performance comparison with recorded event totals and a purchase-gap decomposition](docs/screenshots/desktop-overview.jpg)
 
-## Dataset
+[Daily records](docs/screenshots/desktop-days.jpg) | [Sensitivity analysis](docs/screenshots/desktop-sensitivity.jpg)
 
-The [control campaign](AB%20Testing/control_group.csv) and [test campaign](AB%20Testing/test_group.csv) files each contain 30 days of advertising activity, from 1 to 30 August 2019. The original provider and licensing terms are not specified in the files.
+Mobile: [Performance](docs/screenshots/mobile-overview.jpg) | [Daily records](docs/screenshots/mobile-days.jpg) | [Sensitivity](docs/screenshots/mobile-sensitivity.jpg)
 
-| Field | Meaning |
-| --- | --- |
-| Campaign Name | Control or test campaign |
-| Date | Day on which the activity was recorded |
-| Spend [USD] | Daily advertising expenditure in US dollars |
-| Impressions | Number of advert displays |
-| Reach | Reported audience reach for the day |
-| Website Clicks | Recorded clicks through to the website |
-| Searches | Recorded searches |
-| View Content | Recorded content views |
-| Add to Cart | Recorded additions to cart |
-| Purchase | Recorded purchases |
+## The campaign records
 
-The figures describe daily activity, not individual customer journeys. For example, someone who sees an advert on several days could contribute to reach on each of those days. Summed reach should not be interpreted as the number of unique people reached over the month.
+The [control](AB%20Testing/control_group.csv) and [test](AB%20Testing/test_group.csv) files each contain 30 daily records, covering 1 to 30 August 2019. They record advertising spend, impressions, reach, website clicks, searches, content views, additions to cart and purchases.
 
-## Preparing the data
+On 5 August the control campaign recorded $1,835 in spend but had no activity counts. I exclude that date from both campaigns in the primary comparison, leaving 29 complete paired days. The known values for 5 August remain available in the date inspector and the separate missing-day analysis.
 
-On 5 August, the control campaign has an advertising spend of $1,835 but no recorded activity counts. I left those counts missing rather than replacing them with averages, since we do not know how many purchases or clicks actually occurred that day. For a fair comparison of the observed records, I excluded 5 August from both campaigns. The remaining 29 dates are present in both files.
+The input loader checks dates, duplicate records, column names, campaign labels and numeric values. File fingerprints link the generated report to the exact source files.
 
-The Python loader checks the columns, date format, campaign name, duplicate dates and numeric values. Counts must be whole, non-negative numbers. The output also includes SHA-256 fingerprints, which identify the exact CSV files used for the analysis.
+## Comparing the campaigns
 
-## Campaign performance
-
-| Measure | Control | Test |
+| Measure (29 complete days) | Control | Test |
 | --- | ---: | ---: |
-| Spending | $66,818 | $74,595 |
+| Spend | $66,818 | $74,595 |
 | Impressions | 3,177,233 | 2,123,249 |
 | Website clicks | 154,303 | 175,107 |
 | Searches | 64,418 | 70,463 |
 | Content views | 56,370 | 54,882 |
-| Additions to cart | 37,700 | 25,490 |
+| Cart additions | 37,700 | 25,490 |
 | Purchases | 15,161 | 14,869 |
 | Clicks per impression | 4.86% | 8.25% |
 | Purchases per click | 9.83% | 8.49% |
-| Cost per click | $0.43 | $0.43 |
+| Cost per click | $0.433 | $0.426 |
 | Cost per purchase | $4.41 | $5.02 |
 
-The test campaign received 20,804 more clicks even though it had just over a million fewer impressions. Its click rate was considerably higher, but that advantage did not carry through to purchases.
+The test campaign had over a million fewer impressions but 20,804 more clicks. It spent $7,777 more, recorded 292 fewer purchases and cost approximately $0.61 more per recorded purchase.
 
-For cost efficiency, the control campaign performed better on the observed dates. It spent $7,777 less and recorded 292 more purchases. Each recorded purchase cost about 61 cents less than in the test campaign.
+The ratios use totals over the same observed dates. Cost per purchase, for example, is total spend divided by total purchases, rather than the average of daily cost ratios. These are ratios of recorded events; the files do not link impressions, clicks and purchases to individual people.
 
-### Calculating the ratios
+### Explaining the purchase gap
 
-I divided the total clicks by total impressions to calculate the click rate. Using the campaign totals gives more weight to days when there were more impressions than simply taking an average of daily click rates.
+Purchase totals can be expressed as clicks multiplied by purchases per click. I separate the difference between the campaigns using a symmetric two-factor decomposition.
 
-The same approach is used for purchases per click and cost per purchase. For example, the control campaign's cost per purchase is $66,818 divided by 15,161 purchases, or approximately $4.41. These are ratios of recorded events, not individual-customer conversion probabilities.
+Let C be the number of clicks and R be purchases per click. Subscripts 0 and 1 refer to the control and test campaigns.
 
-### Does a single day change the result?
+- Click volume contribution: (C1 − C0) × (R0 + R1) / 2
+- Purchase-rate contribution: (R1 − R0) × (C0 + C1) / 2
 
-The test campaign recorded more purchases on 16 of the matched dates, fewer on 12, and the same number on one. Its median daily difference was 16 additional purchases, even though its total was lower.
+| Component | Purchase difference |
+| --- | ---: |
+| Higher click volume | +1,905.32 |
+| Lower purchases-per-click ratio | −2,197.32 |
+| Net difference | −292.00 |
 
-To see how sensitive the overall comparison was to a single date, I repeated it 29 times, leaving out a different date each time. The difference in total purchases (test minus control) ranged from -723 to +263. The difference in cost per purchase remained positive, ranging from $0.36 to $0.77. The purchase ranking therefore depends on which dates are included, while the control campaign's lower cost per purchase was consistent across these checks.
+The two terms add exactly to the observed purchase difference before rounding. The lower purchase ratio offsets the advantage in click volume. This is an arithmetic explanation of the totals, not a causal estimate of the campaign's effect on sales.
 
-This is a descriptive sensitivity analysis, not a confidence interval or significance test.
+## How performance varied by day
 
-## Running the analysis
+![Daily purchase differences with date range controls and individual date inspection](docs/screenshots/desktop-days.jpg)
 
-From the repository root, use Python 3.11:
+The daily report lets you compare purchases, clicks, spend and cost per purchase over a selected date range. Selecting an individual date displays its recorded values and the paired difference. Incomplete dates remain excluded from the paired totals.
+
+The test campaign recorded more purchases on 16 of the complete dates, fewer on 12 and the same number on one. Its median daily purchase difference was +16, despite the negative total difference.
+
+I repeated the comparison 29 times, omitting one complete date at a time. The total purchase gap ranged from −723 to +263, whereas the test campaign's additional cost per purchase stayed between $0.36 and $0.77. The purchase ranking is sensitive to individual days; the cost ranking is consistent across these checks.
+
+## What if the missing control purchases were known?
+
+![Leave-one-day-out comparison and missing-day purchase scenario](docs/screenshots/desktop-sensitivity.jpg)
+
+The test campaign recorded 768 purchases and spent $2,297 on 5 August. The control campaign's spend is known, but its purchase count is not.
+
+Including the recorded spend from that date gives full-period expenditure of $68,653 for control and $76,892 for test. The test recorded 15,637 purchases across all 30 dates. If x represents the missing control purchase count, its full-period total is 15,161 + x.
+
+| Hypothetical control purchases on 5 August | Control purchases | Test purchases |
+| --- | ---: | ---: |
+| 0 | 15,161 | 15,637 |
+| 476 | 15,637 | 15,637 |
+| 1,000 | 16,161 | 15,637 |
+
+The purchase totals tie at x = 476. At that point the cost per recorded purchase would be $4.39 for control and $4.92 for test.
+
+Even at x = 0, the control cost is approximately $4.53, below the test cost of $4.92. Since the control cost decreases as x increases, no nonnegative missing purchase count can reverse the cost ranking under these assumptions. The interactive scenario compares counts from zero to 1,000; the algebraic conclusion applies to any nonnegative count.
+
+This does not recover the missing observation. The scenario is kept separate from the primary matched-day analysis.
+
+## Run locally
+
+Use Python 3.11.
 
 ```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest -q
 python campaign_analysis.py
-python visualise.py results/summary.json --output results/campaign-performance.svg
+python campaign_report.py
 ```
 
-The scripts use Python's standard library. Pytest is only needed for the tests. The analysis produces a JSON file containing the totals, ratios, matched and excluded dates, daily purchase counts, file fingerprints and sensitivity results. The visualisation script produces an SVG chart from that file.
+Open `results/report.html` in a browser. The report works offline and requires no server.
 
-The [exploratory notebook](AB%20Testing/A_B_Testing.ipynb) contains additional exploratory charts. Its missing-value treatment differs from the matched-date approach used in the results above.
+| File | Purpose |
+| --- | --- |
+| `campaign_analysis.py` | Input validation, matched dates and campaign totals |
+| `campaign_study.py` | Purchase-gap decomposition, omission and missing-day analysis |
+| `campaign_report.py` | Offline interactive report |
+| `results/summary.json` | Matched-day results and source fingerprints |
+| `results/study.json` | Daily values and sensitivity results |
 
-## What the data cannot tell us
+The [exploratory notebook](AB%20Testing/A_B_Testing.ipynb) uses a different treatment of missing values. The reported findings above use the matched-date Python pipeline. The [automated validation](https://github.com/LeonardLeo/AB-Testing-and-Campaign-Performance-Analysis/actions/runs/47960443645) includes 19 Python tests and browser checks at desktop and mobile widths. The screenshots were captured during that run.
 
-Although the campaigns are labelled control and test, the files do not describe how people were allocated to them. They do not establish random assignment, independent observations, audience overlap or purchase attribution. Without that information, a conventional user-level A/B significance test would be misleading. The comparison describes the observed campaign performance rather than proving that a particular advert caused an improvement.
+## Limitations
 
-The results also exclude a day with incomplete data, so they are not complete monthly totals. Revenue and product margins are absent, which means the return on advertising spend and profitability cannot be calculated.
-
-## Repository structure
-
-```text
-AB Testing/                 Exploratory notebook and campaign CSVs
-campaign_analysis.py        Input validation, metrics and sensitivity analysis
-visualise.py                SVG chart generation
-test_campaign_analysis.py   Automated tests
-docs/                       Campaign performance chart
-requirements-dev.txt        Test dependencies
-```
-
-The [full-data analysis workflow](https://github.com/LeonardLeo/ABTesting/actions/runs/47653282689) records the numerical results and automated test output. The published chart is checked against the Python output in the test suite.
+Although the files use control and test labels, they contain no information about random allocation, audience overlap or the attribution of purchases to advertising. A user-level significance test or causal conclusion is therefore not supported. The data also lacks revenue and margins, so return on advertising spend and profitability cannot be estimated. The original data provider and redistribution terms remain unverified.

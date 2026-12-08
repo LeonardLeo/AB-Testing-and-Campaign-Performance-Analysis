@@ -90,7 +90,7 @@ def test_published_chart_matches_original_data():
 
     root = Path("AB Testing")
     result = compare(load(root / "control_group.csv"), load(root / "test_group.csv"))
-    assert render(result) == Path("docs/campaign-performance.svg").read_text(encoding="utf-8")
+    assert render(result) == Path("tests/fixtures/campaign-performance.svg").read_text(encoding="utf-8")
 
 
 def test_chart_handles_zero_purchases():
