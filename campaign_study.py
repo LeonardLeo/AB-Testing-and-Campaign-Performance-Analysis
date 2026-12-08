@@ -52,7 +52,8 @@ def build(control,test,recorded):
         omission.append({"date":day,"purchases":b["totals"]["purchases"]-a["totals"]["purchases"],
                          "cost":None if a["cost_per_purchase"] is None or b["cost_per_purchase"] is None else b["cost_per_purchase"]-a["cost_per_purchase"]})
     return {"summary":fresh,"daily":daily,"decomposition":decomposition(fresh["control"],fresh["test"]),
-            "omission":omission,"missing":missing_day(control,test,fresh)}
+            "omission":omission,"missing":missing_day(control,test,fresh),
+            "incomplete":[{"date":day,"control":control[day],"test":test[day]} for day in fresh["excluded_incomplete_dates"]]}
 
 def from_files(control=ROOT/"control_group.csv",test=ROOT/"test_group.csv",metrics=Path("results/summary.json")):
     recorded=json.loads(metrics.read_text())

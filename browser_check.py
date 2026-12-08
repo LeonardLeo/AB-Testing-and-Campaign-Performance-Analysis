@@ -19,11 +19,20 @@ with sync_playwright() as p:
             expect(page.locator(".view:not([hidden])")).to_have_count(1)
             if view=="overview":
                 expect(page.locator("#waterfall rect")).to_have_count(3)
+                if device=="mobile":
+                    assert not page.locator("#efficiency table").is_visible()
+                    page.locator("#efficiency summary").click()
+                    assert page.locator("#efficiency table").is_visible()
+                    page.locator("#efficiency summary").click()
                 assert "20,804" in page.locator("#headline").inner_text()
             if view=="days":
                 expect(page.locator("#window-summary")).to_contain_text("15,161")
                 page.locator("#day").select_option("2019-08-05")
                 expect(page.locator("#day-detail")).to_contain_text("Incomplete")
+                expect(page.locator("#day-detail")).to_contain_text("768")
+                page.locator("#metric").select_option("spend")
+                expect(page.locator("#day-detail")).to_contain_text("$1,835.00")
+                page.locator("#metric").select_option("purchases")
                 page.locator("#from").select_option("2019-08-01")
                 page.locator("#to").select_option("2019-08-05")
                 expect(page.locator("#window-summary")).to_contain_text("4 complete dates")
@@ -43,6 +52,7 @@ with sync_playwright() as p:
                 page.locator("#tie").click()
                 expect(page.locator("#missing-value")).to_have_text("476")
                 expect(page.locator("#missing-note")).to_contain_text("Purchase totals tie")
+                expect(page.locator("#missing-bound")).to_contain_text("no nonnegative count")
                 page.locator("#missing-number").fill("0")
                 page.locator("#missing-number").press("Tab")
                 expect(page.locator("#missing-note")).to_contain_text("Test has 476 more purchases")

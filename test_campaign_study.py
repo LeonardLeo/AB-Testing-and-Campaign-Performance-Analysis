@@ -40,3 +40,11 @@ def test_source_consistency():
 
 def test_script_escaping():
     assert r"\u003c/script>" in render({"x":"</script>"})
+
+
+def test_incomplete_values_preserved(study):
+    row=study["incomplete"][0]
+    assert row["control"]["purchases"] is None
+    assert row["control"]["spend"]==1835
+    assert row["test"]["purchases"]==768
+    assert len(study["daily"])==29
